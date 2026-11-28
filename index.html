@@ -56,6 +56,7 @@
 
   .confetti { position:fixed; top:-40px; z-index:60; font-size:22px; pointer-events:none; animation:fall linear forwards; }
   @keyframes fall { to { transform:translateY(110vh) rotate(540deg); opacity:.7; } }
+  #watermark { position:fixed; z-index:100; pointer-events:none; bottom:10px; right:14px; font-size:11px; color:#b08968; opacity:0.45; letter-spacing:1px; text-shadow:0 1px 2px #fff8; }
 
   /* 竖屏提示遮罩 */
   #rotateOverlay { position:fixed; inset:0; z-index:200; display:none; align-items:center; justify-content:center; background:#ffe9d2e0; backdrop-filter:blur(12px); pointer-events:auto; }
@@ -118,6 +119,21 @@
 </div>
 <div class="ui" id="hint">点击下方按钮开始～</div>
 <div class="ui" id="toasts"></div>
+<div id="watermark">该游戏由米米制作</div>
+
+<div class="overlay" id="adOverlay" style="z-index:60;">
+  <div class="card">
+    <div class="big">🍎✨</div>
+    <h2>版专米米甜点铺 · 苹果糖</h2>
+    <p>欢迎来到苹果糖沉浸式制作小游戏 🍬<br><br>
+    <b>🎉 新品尝鲜</b><br>
+    上海版专奉贤校区苹果糖配送服务已暖心开启～<br>
+    前50份尝鲜价仅 <b>9.9元</b>，手慢无哦！<br><br>
+    后续将陆续上线更多治愈系新品，敬请期待 ✨<br>
+    📱 关注获取最新动态：<b>vx: DAN13555anni</b></p>
+    <button class="mainBtn" id="adBtn">进入游戏 ♪</button>
+  </div>
+</div>
 
 <div class="overlay" id="startOverlay">
   <div class="card">
@@ -549,6 +565,21 @@ dye.userData.home = dye.position.clone();
 dye.userData.mouthH = 1.45;
 pickables.splice(pickables.indexOf(dye), 1); // 出现前不可拾取
 
+/* 奶油喷罐（步骤11自动出现） */
+const cream = new THREE.Group();
+cream.add(mesh(new THREE.CylinderGeometry(0.46, 0.5, 1.6, 14), MP(0xf8f4f0, {roughness:0.2, flatShading:false}), 0, 0.8, 0));
+cream.add(mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.2, 14), M(0xe0d8d0), 0, 0.85, 0));
+cream.add(mesh(new THREE.CylinderGeometry(0.14, 0.22, 0.45, 10), M(0xf5f0e8), 0, 1.72, 0));
+cream.add(mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.08, 10), M(0xd8d0c8), 0, 1.99, 0));
+cream.add(mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.26, 8), M(0xfaf7f2), 0.14, 1.65, 0.1));
+cream.position.set(5.6, 0, -4.6);
+cream.visible = false;
+scene.add(cream);
+tag(cream, 'cream');
+cream.userData.home = cream.position.clone();
+cream.userData.mouthH = 1.92;
+pickables.splice(pickables.indexOf(cream), 1); // 出现前不可拾取
+
 /* 统一倾倒姿态：容器置于锅右侧，向左下倾斜，瓶口正好对准锅中心正上方 */
 const POUR_TILT = 2.1;
 function pourPose(mouthH, y=4.6){
@@ -718,8 +749,8 @@ const AU = {
 };
 
 /* ================= UI ================= */
-const CHIPS = ['🧂 备料','🔥 熬糖浆','🍡 穿签','🍯 裹糖','🌬️ 冷却','🔪 切块装杯','🌈 装饰'];
-const CHIP_OF_STEP = [0,0,1,1,1,2,3,4,5,5,6,6];
+const CHIPS = ['🧂 备料','🔥 熬糖浆','🍡 穿签','🍯 裹糖','🌬️ 冷却','🔪 切块装杯','🌈 装饰','🍦 奶油'];
+const CHIP_OF_STEP = [0,0,1,1,1,2,3,4,5,5,6,6,7];
 const stepsEl = document.getElementById('steps');
 CHIPS.forEach(c=>{ const s=document.createElement('span'); s.className='chip'; s.textContent=c; stepsEl.appendChild(s); });
 const hintEl = document.getElementById('hint');
@@ -734,10 +765,10 @@ function toast(text, warn=false){
   setTimeout(()=>{ t.classList.add('out'); setTimeout(()=>t.remove(),450); }, 2600);
 }
 function updateChips(step){
-  const cur = CHIP_OF_STEP[Math.min(step,11)];
+  const cur = CHIP_OF_STEP[Math.min(step,12)];
   [...stepsEl.children].forEach((el,i)=>{
-    el.classList.toggle('active', i===cur && step<11);
-    el.classList.toggle('done', i<cur || step>=11);
+    el.classList.toggle('active', i===cur && step<12);
+    el.classList.toggle('done', i<cur || step>=12);
   });
 }
 
@@ -762,7 +793,8 @@ const HINTS = {
   '8b':'点击苹果落刀！已切 <b>{P}/3</b> 刀',
   9:'点击每一块苹果糖，把它们<b>装进透明杯子</b>（{P}/8）🥤',
   10:'把<b>彩针瓶</b>拖到杯子上方，撒上彩虹糖针 🌈',
-  11:'🎉 制作完成！慢慢享用这杯治愈吧～'
+  11:'把<b>奶油喷罐</b>拖到杯子上方，挤上云朵般的奶油 🍦',
+  12:'🎉 制作完成！慢慢享用这杯治愈吧～'
 };
 function setStep(n){
   S.step = n;
@@ -791,6 +823,7 @@ function isActionable(tag){
     case 8: return tag==='knife' || tag==='apple';
     case 9: return tag==='chunk';
     case 10: return tag==='sprinkle';
+    case 11: return tag==='cream';
     default: return false;
   }
 }
@@ -814,6 +847,7 @@ function refreshHighlight(){
     case 8: setHighlight(S.knifeHeld ? apple : knife, S.knifeHeld?1.5:1.4, S.knifeHeld?2.8:1.4, S.knifeHeld?0.26:0.15); break;
     case 9: setHighlight(cup, 1.6, 3.0); break;
     case 10: setHighlight(sprinkle, 1.1, 2.4); break;
+    case 11: setHighlight(cream, 1.2, 2.7); break;
     default: setHighlight(null);
   }
 }
@@ -901,6 +935,7 @@ renderer.domElement.addEventListener('pointerdown', e=>{
   }
   if(S.step===9 && t==='chunk') return tossChunk(hit);
   if(S.step===10 && t==='sprinkle') return startDrag(sprinkle, 3.2);
+  if(S.step===11 && t==='cream') return startDrag(cream, 3.3);
   if(hit && t!=='pot') return gentleNudge(hit);
   orbiting = true;
 });
@@ -969,6 +1004,9 @@ function endPointer(e){
     } else if(obj===sprinkle){
       const dCup = xz.distanceTo(new THREE.Vector2(CUP_POS.x, CUP_POS.z));
       if(dCup<2.6) pourSprinkles(); else returnHome(obj);
+    } else if(obj===cream){
+      const dCup = xz.distanceTo(new THREE.Vector2(CUP_POS.x, CUP_POS.z));
+      if(dCup<2.6) pourCream(); else returnHome(obj);
     }
   }
   if(potSway){
@@ -1313,6 +1351,60 @@ function pourSprinkles(){
         if(++n>=(IS_MOBILE?14:20)){ clearInterval(iv);
           tween(0.35, k=>{ sprinkle.rotation.z = -2.3*(1-k); }, {done:()=>{
             returnHome(sprinkle, 0.7);
+            after(showCream, 800);
+          }});
+        }
+      }, 70);
+    }});
+  }});
+}
+function showCream(){
+  S.busy = false;
+  cream.visible = true;
+  cream.scale.set(0.01,0.01,0.01);
+  if(pickables.indexOf(cream)<0) pickables.push(cream);
+  tween(0.5, k=>{ cream.scale.set(k,k,k); }, {ease:easeBack});
+  AU.ding();
+  toast('✓ 彩针撒好啦！最后挤上一圈奶油 🍦');
+  setStep(11);
+}
+function pourCream(){
+  S.busy = true;
+  AU.shake();
+  moveObj(cream, [CUP_POS.x+0.9, 4.0, CUP_POS.z], 0.5, {ease:easeOut, done:()=>{
+    tween(0.35, k=>{ cream.rotation.z = -2.3*k; }, {ease:easeOut, done:()=>{
+      /* 杯口上方的奶油云朵 */
+      const dollop = new THREE.Group();
+      const creamMat = M(0xfffdf8, {roughness:0.85});
+      const main = mesh(new THREE.SphereGeometry(0.62, 14, 10), creamMat, 0, 0, 0, false);
+      main.scale.y = 0.55;
+      dollop.add(main);
+      const tip = mesh(new THREE.ConeGeometry(0.24, 0.5, 10), creamMat, 0.3, 0.28, 0, false);
+      tip.rotation.z = -0.4;
+      dollop.add(tip);
+      const tip2 = mesh(new THREE.ConeGeometry(0.18, 0.4, 10), creamMat, -0.22, 0.3, 0.1, false);
+      tip2.rotation.z = 0.5;
+      dollop.add(tip2);
+      dollop.position.set(0, 2.55, 0);
+      dollop.scale.set(0.01,0.01,0.01);
+      cup.add(dollop);
+      let n = 0;
+      const iv = every(()=>{
+        for(let i=0;i<(IS_MOBILE?3:4);i++){
+          const cm = M(0xfffdf8, {roughness:0.9});
+          const c = mesh(new THREE.SphereGeometry(rand(0.06,0.14), 6, 5), cm,
+            CUP_POS.x+rand(-0.5,0.5), 3.6, CUP_POS.z+rand(-0.5,0.5), false);
+          spawnParticle(c, new THREE.Vector3(rand(-0.3,0.3), rand(-1.5,-0.4), rand(-0.3,0.3)), {
+            ground:rand(2.15,2.6), life:1.5, gravity:-10, spin:rand(1,3),
+            onGround:(m)=>{ scene.remove(m); }
+          });
+        }
+        dollop.scale.lerp(new THREE.Vector3(1,1,1), 0.14);
+        cream.rotation.z = -2.3 + Math.sin(n*1.4)*0.12;
+        if(++n>=(IS_MOBILE?12:18)){ clearInterval(iv);
+          tween(0.3, k=>{ const s=1+0.05*Math.sin(k*Math.PI*3); dollop.scale.set(s,s,s); }, {done:()=>{ dollop.scale.set(1,1,1); }});
+          tween(0.35, k=>{ cream.rotation.z = -2.3*(1-k); }, {done:()=>{
+            returnHome(cream, 0.7);
             after(finish, 800);
           }});
         }
@@ -1322,7 +1414,7 @@ function pourSprinkles(){
 }
 function finish(){
   S.busy = false;
-  setStep(11);
+  setStep(12);
   AU.fanfare();
   const secs = Math.round((performance.now()-S.startTime)/1000);
   const mm = String(Math.floor(secs/60)).padStart(2,'0'), ss = String(secs%60).padStart(2,'0');
@@ -1468,7 +1560,7 @@ function animate(){
     m.material.opacity = 0.25+Math.sin(t*0.8+m.userData.seed*2)*0.2;
   });
   /* 计时 */
-  if(S.started && S.step<11){
+  if(S.started && S.step<12){
     const secs = Math.floor((performance.now()-S.startTime)/1000);
     clockEl.textContent = String(Math.floor(secs/60)).padStart(2,'0')+':'+String(secs%60).padStart(2,'0');
   }
@@ -1534,6 +1626,8 @@ function resetGame(){
   sprinkle.rotation.set(0,0,0);
   dye.visible = false; dye.rotation.set(0,0,0); dye.position.copy(dye.userData.home); dye.scale.set(1,1,1);
   const di = pickables.indexOf(dye); if(di>=0) pickables.splice(di,1);
+  cream.visible = false; cream.rotation.set(0,0,0); cream.position.copy(cream.userData.home); cream.scale.set(1,1,1);
+  const ci = pickables.indexOf(cream); if(ci>=0) pickables.splice(ci,1);
   moveObj(knife, home(knife), 0.45, {ease:easeOut});
   knife.rotation.y = knife.userData.homeRotY; knifeInner.rotation.x = -Math.PI/2;
   if(skewer){ apple.remove(skewer); skewer = null; }
@@ -1558,6 +1652,8 @@ function resetGame(){
   toastsEl.innerHTML = '';
   S.startTime = performance.now();
   setStep(0);
+  S.started = false;
+  document.getElementById('startOverlay').style.display = 'flex';
   toast('重新开始啦～慢慢来 🌿');
 }
 
@@ -1580,15 +1676,22 @@ document.addEventListener('gesturestart', e=>e.preventDefault());
 document.addEventListener('gesturechange', e=>e.preventDefault());
 document.addEventListener('dblclick', e=>e.preventDefault());
 document.addEventListener('contextmenu', e=>e.preventDefault());
-/* 首次触摸解锁音频（兼容移动端/夸克自动播放限制，多事件兜底） */
+/* 首次触摸解锁音频（兼容移动端/夸克自动播放限制，多事件兜底）
+   —— 在任意首次用户交互时就创建并恢复 AudioContext，不等待游戏开始 */
 function tryUnlock(){
-  if(AU.ctx){ AU.unlock(); }
-  else if(S.started){ AU.init(); AU.unlock(); }
+  try{
+    if(!AU.ctx) AU.init();
+    if(AU.ctx) AU.unlock();
+  }catch(e){}
 }
-['pointerdown','touchstart','mousedown','keydown','click'].forEach(ev=>document.addEventListener(ev, tryUnlock, true));
+['pointerdown','touchstart','mousedown','keydown','click','touchend'].forEach(ev=>document.addEventListener(ev, tryUnlock, true));
 setInterval(()=>{ if(AU.ctx && AU.ctx.state==='suspended' && S.started && !AU.muted){ try{ AU.ctx.resume().catch(()=>{}); }catch(e){} } }, 1200);
 
 /* ================= 启动 ================= */
+document.getElementById('adBtn').addEventListener('click', ()=>{
+  AU.init(); AU.unlock();
+  document.getElementById('adOverlay').style.display = 'none';
+});
 document.getElementById('restartBtn').addEventListener('click', resetGame);
 document.getElementById('startBtn').addEventListener('click', ()=>{
   AU.init(); AU.unlock();
